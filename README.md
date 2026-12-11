@@ -6,18 +6,28 @@ Live: **https://bijakun.moonsonata.online**
 
 ![Landing page Bijakun](docs/screenshots/landing.png)
 
-## Tentang proyek ini
-
-Bijakun adalah prototype usaha e-course akuntansi.
-
-| Peran | Oleh |
-|---|---|
-| Ide, konsep usaha, dan materi pembelajaran | Rekan pemilik ide (dirahasiakan) |
-| Desain UI/UX, pengembangan front-end & back-end, server dan hosting | Azfa |
-
 > **Catatan isi repo.** Repo ini publik dengan izin pemilik ide. Materi, video, dan bank soal asli Bijakun (berbayar)
 > **tidak** disertakan. Tujuh bab dan 14 soal di `database/` hanyalah **data contoh** yang ditulis khusus untuk demo.
 > Konfigurasi server, data pengguna, dan file unggahan juga tidak ikut.
+
+## Masalah yang diselesaikan & untuk siapa
+
+**Untuk siapa:** pejuang akuntansi, terutama mahasiswa dan siapa pun yang sedang belajar dasar akuntansi
+secara mandiri, paling sering dari HP, dan sedang bersiap menghadapi UTS atau UAS.
+
+**Masalahnya:**
+- Materi dasar akuntansi tersebar di banyak tempat dan tidak berurutan, padahal tiap bab saling bergantung
+  (persamaan dasar → debit-kredit → jurnal → buku besar → neraca saldo → penyesuaian → laporan keuangan).
+- Latihan soal biasanya tanpa umpan balik: pelajar tahu jawabannya salah, tetapi tidak tahu kenapa.
+- Pelajar sulit melihat bab mana yang sudah dikuasai dan mana yang perlu diulang sebelum ujian.
+- Belajar sendirian membuat cepat kehilangan ritme.
+
+**Yang ditawarkan Bijakun:**
+- Alur belajar bab demi bab: video, PDF materi, lalu latihan.
+- Latihan yang dinilai langsung, lengkap dengan pembahasan, plus simulasi UTS dan UAS dari campuran bab.
+- Statistik progres: grafik performa, penguasaan per bab, XP, streak, dan peringkat.
+- Komunitas, chat grup, chat pribadi, dan live teaching supaya tidak belajar sendirian.
+- Model freemium: bab awal gratis, Premium sebagai langkah lanjut dengan harga yang jelas.
 
 ## Tampilan
 
@@ -56,6 +66,44 @@ Bijakun adalah prototype usaha e-course akuntansi.
 | Pembahasan soal | – (hanya kunci) | – | ✓ | ✓ |
 | Simulasi UTS & UAS, Live Teaching | – | – | – | ✓ |
 
+## Alur aplikasi
+
+Dari aksi pertama pengguna (daftar atau masuk) sampai menyelesaikan latihan dan melihat statistik progres.
+Sumber diagram juga tersedia sebagai file terpisah: [`docs/alur-aplikasi.mmd`](docs/alur-aplikasi.mmd).
+
+```mermaid
+flowchart TD
+    A(["Pengunjung membuka Bijakun (landing page)"]) --> B{"Sudah punya akun?"}
+
+    B -- Belum --> C["Daftar: nama, email, password"]
+    C --> D["Server mengirim kode OTP 6 digit ke email"]
+    D --> E{"Kode benar dan belum kedaluwarsa?"}
+    E -- Tidak --> D
+    E -- Ya --> H
+
+    B -- Sudah --> F["Masuk: email dan password"]
+    F --> G{"Password benar?"}
+    G -- "Salah 5 kali" --> G2["Akun dikunci 10 menit"]
+    G -- "Benar, email belum diverifikasi" --> D
+    G -- Benar --> H["Beranda: progres, grafik performa, peringkat"]
+
+    H --> I["Belajar: pilih bab materi"]
+    I --> J{"Bab terbuka untuk paket pengguna?"}
+    J -- Tidak --> K["Halaman langganan: pilih paket Premium"]
+    K --> J
+    J -- Ya --> L["Tonton video dan baca PDF materi"]
+    L --> M["Server mencatat progres menonton"]
+
+    M --> N["Mulai latihan soal"]
+    N --> O["Jawab satu soal"]
+    O --> P["Server memeriksa jawaban (kunci tidak pernah dikirim ke browser); pembahasan untuk paket PRO ke atas"]
+    P --> Q{"Masih ada soal?"}
+    Q -- Ya --> O
+    Q -- Tidak --> R["Server menghitung skor, menyimpan nilai terbaik, menambah XP untuk rekor baru dan streak"]
+
+    R --> S["Statistik: grafik performa, penguasaan per bab, peringkat XP, riwayat kuis"]
+```
+
 ## Tech stack
 
 | Bagian | Teknologi |
@@ -67,6 +115,22 @@ Bijakun adalah prototype usaha e-course akuntansi.
 | Produksi | nginx + php-fpm di server Linux, di balik Cloudflare Tunnel; video/PDF/gambar dikirim nginx lewat `X-Accel-Redirect` setelah PHP mengecek hak akses; backup harian via systemd timer |
 
 Tidak ada dependensi Composer atau npm.
+
+### Kenapa stack ini
+- **PHP 8 tanpa framework.** Bisa jalan di XAMPP maupun hosting PHP murah mana pun tanpa build step,
+  sehingga mudah dicoba siapa saja. Ukuran aplikasinya masih cocok dikelola tanpa framework, dan
+  keamanan inti (session, CSRF, prepared statement, rate limit) ditulis dan dipahami sendiri.
+- **MariaDB/MySQL.** Datanya sangat relasional (pengguna, langganan, progres per bab, percobaan kuis,
+  ruang chat dan anggotanya), jadi cocok dengan database relasional dan foreign key. MariaDB juga
+  bawaan XAMPP.
+- **JavaScript murni, satu file.** Halaman dirender di server, dan JavaScript hanya menangani interaksi
+  (kuis, chat, grafik, unggah). Tanpa framework dan bundler, halaman ringan dibuka dari HP dan kodenya
+  mudah dibaca.
+- **Email SMTP buatan sendiri.** Pengiriman OTP cukup butuh SMTP dasar, jadi tidak perlu menambah library.
+- **nginx + php-fpm di balik Cloudflare Tunnel.** Aplikasi di-host di server Linux sendiri tanpa membuka
+  port atau IP publik, dan HTTPS ditangani Cloudflare. Video berukuran besar dikirim langsung oleh
+  nginx (`X-Accel-Redirect`) setelah PHP memeriksa hak akses, sehingga PHP tidak terbebani dan
+  video tetap bisa digeser (range request).
 
 ```
 Browser ──HTTPS──> Cloudflare Tunnel ──> nginx ──> php-fpm (Bijakun) ──PDO──> MariaDB
@@ -134,6 +198,15 @@ docs/screenshots/     gambar untuk README
 - Unggahan gambar diperiksa isinya di server, dan foto dikecilkan di browser sehingga data EXIF/GPS ikut terbuang.
 - Batas spam: posting 1 kali per 10 detik, balasan 1 kali per 3 detik, chat maksimal 5 pesan per 10 detik.
 - Folder `includes/`, `database/`, `storage/`, dan file tersembunyi (`.env`) diblokir dari browser lewat `.htaccess`.
+
+## Peran
+
+Bijakun adalah prototype usaha e-course akuntansi yang dikerjakan berdua.
+
+| Bagian | Oleh |
+|---|---|
+| Ide, konsep usaha, dan materi pembelajaran | Teman Azfa, pemilik ide (nama dirahasiakan atas permintaan) |
+| Desain UI/UX, pengembangan front-end & back-end, server, dan hosting | Azfa |
 
 ## Belum dikerjakan
 - Payment gateway sungguhan (Midtrans/Xendit); saat ini paket langsung aktif (simulasi).

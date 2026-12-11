@@ -1,0 +1,31 @@
+%% Bijakun - alur aplikasi: dari daftar/masuk sampai menyelesaikan latihan dan melihat statistik progres
+flowchart TD
+    A(["Pengunjung membuka Bijakun (landing page)"]) --> B{"Sudah punya akun?"}
+
+    B -- Belum --> C["Daftar: nama, email, password"]
+    C --> D["Server mengirim kode OTP 6 digit ke email"]
+    D --> E{"Kode benar dan belum kedaluwarsa?"}
+    E -- Tidak --> D
+    E -- Ya --> H
+
+    B -- Sudah --> F["Masuk: email dan password"]
+    F --> G{"Password benar?"}
+    G -- "Salah 5 kali" --> G2["Akun dikunci 10 menit"]
+    G -- "Benar, email belum diverifikasi" --> D
+    G -- Benar --> H["Beranda: progres, grafik performa, peringkat"]
+
+    H --> I["Belajar: pilih bab materi"]
+    I --> J{"Bab terbuka untuk paket pengguna?"}
+    J -- Tidak --> K["Halaman langganan: pilih paket Premium"]
+    K --> J
+    J -- Ya --> L["Tonton video dan baca PDF materi"]
+    L --> M["Server mencatat progres menonton"]
+
+    M --> N["Mulai latihan soal"]
+    N --> O["Jawab satu soal"]
+    O --> P["Server memeriksa jawaban (kunci tidak pernah dikirim ke browser); pembahasan untuk paket PRO ke atas"]
+    P --> Q{"Masih ada soal?"}
+    Q -- Ya --> O
+    Q -- Tidak --> R["Server menghitung skor, menyimpan nilai terbaik, menambah XP untuk rekor baru dan streak"]
+
+    R --> S["Statistik: grafik performa, penguasaan per bab, peringkat XP, riwayat kuis"]
