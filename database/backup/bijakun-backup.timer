@@ -1,0 +1,11 @@
+[Unit]
+Description=Backup database Bijakun setiap hari pukul 02:00
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+# Kalau server mati saat jam 02:00, backup dijalankan begitu server hidup lagi
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

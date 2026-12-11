@@ -1,0 +1,5 @@
+# Bijakun - Apache (XAMPP)
+# Jangan sajikan file tersembunyi (.env, .git, .htaccess) ke browser
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

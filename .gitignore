@@ -1,0 +1,24 @@
+# Konfigurasi rahasia (password database, SMTP, kunci Turnstile)
+includes/config.local.php
+.env
+.env.*
+!.env.example
+
+# Log email lokal (berisi alamat email & kode OTP)
+database/mail.log
+*.log
+
+# Upload: video, PDF, dan gambar pengguna/materi
+storage/videos/*
+!storage/videos/.gitkeep
+
+# Dump / backup database
+*.sql.gz
+*.dump
+
+# Alat desain, editor, sistem
+.impeccable/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

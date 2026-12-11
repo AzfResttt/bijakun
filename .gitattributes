@@ -1,0 +1,4 @@
+# Akhir baris di repo selalu LF (skrip .sh wajib LF untuk Linux)
+* text=auto eol=lf
+*.png binary
+*.jpg binary

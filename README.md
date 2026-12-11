@@ -1,0 +1,146 @@
+# Bijakun
+
+**E-course akuntansi berbayar**: materi video per bab, latihan soal yang dinilai server lengkap dengan pembahasan, simulasi UTS/UAS, statistik progres, komunitas dan chat, live teaching, serta sertifikat kelulusan.
+
+Live: **https://bijakun.moonsonata.online**
+
+![Landing page Bijakun](docs/screenshots/landing.png)
+
+## Tentang proyek ini
+
+Bijakun adalah prototype usaha e-course akuntansi.
+
+| Peran | Oleh |
+|---|---|
+| Ide, konsep usaha, dan materi pembelajaran | Rekan pemilik ide (dirahasiakan) |
+| Desain UI/UX, pengembangan front-end & back-end, server dan hosting | Azfa |
+
+> **Catatan isi repo.** Repo ini publik dengan izin pemilik ide. Materi, video, dan bank soal asli Bijakun (berbayar)
+> **tidak** disertakan. Tujuh bab dan 14 soal di `database/` hanyalah **data contoh** yang ditulis khusus untuk demo.
+> Konfigurasi server, data pengguna, dan file unggahan juga tidak ikut.
+
+## Tampilan
+
+| Beranda | Belajar | Latihan soal |
+|---|---|---|
+| ![Beranda](docs/screenshots/beranda.png) | ![Belajar](docs/screenshots/belajar.png) | ![Latihan](docs/screenshots/latihan.png) |
+
+| Komunitas (Explore) | Chat grup | HP |
+|---|---|---|
+| ![Komunitas](docs/screenshots/komunitas.png) | ![Chat](docs/screenshots/chat.png) | ![Komunitas di HP](docs/screenshots/mobile-komunitas.png) |
+
+## Fitur
+
+- **Belajar per bab**: video (upload atau YouTube) dengan progres tonton yang dihitung server, plus PDF materi.
+- **Latihan soal**: kunci jawaban tidak pernah dikirim ke browser. Server memeriksa tiap jawaban satu kali, menghitung skor, lalu memberi XP hanya untuk rekor baru.
+- **Paket Siap UTS & UAS**: simulasi ujian dari campuran soal beberapa bab.
+- **Paket langganan** Free / Premium Lite / PRO / Expert. Hak akses dicek di server (lihat tabel di bawah). Pembayaran masih simulasi.
+- **Statistik**: grafik performa harian/mingguan, peringkat XP, streak, penguasaan per bab, riwayat kuis.
+- **Komunitas**:
+  - tab Explore berisi timeline postingan (teks + 1 gambar), balasan, dan suka;
+  - tab Messages berisi grup umum, grup buatan pengguna, dan chat pribadi lewat @username, lengkap dengan jumlah pesan belum dibaca.
+- **Moderasi**: lapor konten. Setelah 3 laporan, konten otomatis disembunyikan. Panel admin bisa menghapus konten atau memblokir pengguna.
+- **Live Teaching**: jadwal diatur admin, ruang live dengan video, PDF, komentar, dan progres.
+- **Sertifikat** kelulusan dengan halaman cek keaslian publik.
+- **Akun**: daftar dengan verifikasi OTP email, lupa password, kunci sementara setelah 5 kali salah login.
+- **Panel Admin Konten**: kelola materi, video (upload per potongan 4 MB), PDF, dan bank soal tanpa menyentuh kode.
+- **Landing page** untuk pengunjung yang belum login, termasuk contoh soal interaktif.
+- **Responsif**: Komunitas dan chat di HP tampil layar penuh dengan menu ⋮.
+
+| Fitur | Free | Lite | PRO | Expert |
+|---|---|---|---|---|
+| Video materi bab 1–3 | ✓ (dengan iklan) | ✓ | ✓ | ✓ |
+| Video materi bab 4–7 | – | ✓ | ✓ | ✓ |
+| Latihan soal bab 1–3 | ✓ | ✓ | ✓ | ✓ |
+| Latihan soal bab 4–7 | – | – | ✓ | ✓ |
+| Pembahasan soal | – (hanya kunci) | – | ✓ | ✓ |
+| Simulasi UTS & UAS, Live Teaching | – | – | – | ✓ |
+
+## Tech stack
+
+| Bagian | Teknologi |
+|---|---|
+| Back-end | PHP 8 tanpa framework, PDO dengan prepared statement, session PHP |
+| Database | MariaDB / MySQL (utf8mb4) |
+| Front-end | HTML, CSS, dan JavaScript murni (satu `app.js`, tanpa build step), font Poppins |
+| Email | Pengirim SMTP buatan sendiri (Gmail App Password); mode `log` untuk lokal |
+| Produksi | nginx + php-fpm di server Linux, di balik Cloudflare Tunnel; video/PDF/gambar dikirim nginx lewat `X-Accel-Redirect` setelah PHP mengecek hak akses; backup harian via systemd timer |
+
+Tidak ada dependensi Composer atau npm.
+
+```
+Browser ──HTTPS──> Cloudflare Tunnel ──> nginx ──> php-fpm (Bijakun) ──PDO──> MariaDB
+                                           └── X-Accel-Redirect ──> file video/PDF/gambar (di luar folder web)
+```
+
+## Menjalankan di komputer sendiri
+
+### Opsi A: XAMPP
+1. Salin folder proyek ke `C:\xampp\htdocs\bijakun` (Mac: `/Applications/XAMPP/htdocs/bijakun`).
+2. Di XAMPP Control Panel, nyalakan **Apache** dan **MySQL**.
+3. Buka http://localhost/phpmyadmin, lalu **Import** file `database/bijakun.sql`.
+   Langkah ini membuat database `bijakun` beserta tabel, data contoh, dan akun demo.
+4. Buka http://localhost/bijakun/
+
+### Opsi B: server bawaan PHP
+```bash
+mysql -u root < database/bijakun.sql
+php -S localhost:8000
+```
+Lalu buka http://localhost:8000. Server bawaan PHP tidak membaca `.htaccess`, jadi pakai opsi ini hanya untuk mencoba di lokal.
+
+### Akun demo
+- Email: `demo@bijakun.id`
+- Password: `bijakun123`
+
+Untuk mencoba panel admin (Konten, Moderasi, jadwal Live), jadikan akun demo sebagai admin:
+```sql
+UPDATE bijakun.users SET role = 'admin' WHERE email = 'demo@bijakun.id';
+```
+Untuk mencoba chat, daftar akun kedua di jendela incognito. Di lokal, kode OTP tidak dikirim lewat email, tetapi ditulis ke `database/mail.log`.
+
+### Konfigurasi
+Nilai bawaan di `includes/config.php` sudah cocok untuk XAMPP (user `root` tanpa password). Untuk mengubahnya, jangan sunting file itu. Pakai salah satu cara berikut (keduanya diabaikan git):
+
+- salin `.env.example` menjadi `.env`, atau
+- salin `includes/config.local.example.php` menjadi `includes/config.local.php`.
+
+Urutan prioritas: `config.local.php` > `.env` > nilai bawaan. Isinya meliputi koneksi database, mode email (SMTP), lokasi penyimpanan video, dan kunci Cloudflare Turnstile (opsional).
+
+### Sudah punya database versi lama?
+Jangan import ulang `bijakun.sql`. Jalankan file di `database/migrations/` yang belum pernah dijalankan, berurutan dari `002` sampai `011`.
+
+## Struktur folder
+
+```
+*.php                 halaman: landing, login/daftar/verifikasi, beranda, belajar, video, latihan,
+                      komunitas, chat, statistik, daftar tugas, live, paket, sertifikat, pengaturan,
+                      admin konten, moderasi
+api/                  endpoint JSON untuk app.js (wajib login + token CSRF)
+includes/             konfigurasi, koneksi DB, auth & CSRF, logika belajar & paket, komunitas,
+                      email/OTP, moderasi, layout (header/footer)
+assets/               css, js, logo
+database/bijakun.sql  skema lengkap + data contoh + akun demo
+database/migrations/  pembaruan bertahap 002–011
+database/backup/      skrip & systemd timer backup harian (server)
+storage/videos/       tempat file unggahan di lokal (isi tidak di-commit)
+docs/screenshots/     gambar untuk README
+```
+
+## Keamanan
+- Password di-hash dengan bcrypt (`password_hash`). Akun dikunci 10 menit setelah 5 kali gagal login, dan ID session diganti saat login.
+- Semua form dan API memakai token CSRF. Semua query memakai prepared statement.
+- File video, PDF, dan gambar hanya dikirim setelah login dan pengecekan paket. Di server, file disimpan di luar folder web.
+- Unggahan gambar diperiksa isinya di server, dan foto dikecilkan di browser sehingga data EXIF/GPS ikut terbuang.
+- Batas spam: posting 1 kali per 10 detik, balasan 1 kali per 3 detik, chat maksimal 5 pesan per 10 detik.
+- Folder `includes/`, `database/`, `storage/`, dan file tersembunyi (`.env`) diblokir dari browser lewat `.htaccess`.
+
+## Belum dikerjakan
+- Payment gateway sungguhan (Midtrans/Xendit); saat ini paket langsung aktif (simulasi).
+- Terjemahan bahasa Inggris baru mencakup judul-judul utama.
+- Mention `@semua` di chat grup.
+
+## Lisensi
+Tidak ada lisensi open source; semua hak dilindungi. Kode ini dipublikasikan sebagai portofolio,
+jadi boleh dibaca dan dijalankan untuk keperluan menilai, tetapi tidak untuk disalin, diubah, atau
+dipakai ulang tanpa izin. Nama dan merek Bijakun milik pemilik ide.

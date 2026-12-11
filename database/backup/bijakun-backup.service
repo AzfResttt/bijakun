@@ -1,0 +1,8 @@
+[Unit]
+Description=Backup database Bijakun
+After=mariadb.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/bijakun-backup.sh
+Nice=10
